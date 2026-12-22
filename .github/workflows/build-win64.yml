@@ -1,0 +1,139 @@
+name: Build Win64 (Apex Browser)
+
+on:
+  push:
+    branches:
+      - apex-main
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+  pull_request:
+    branches:
+      - apex-main
+  workflow_dispatch:
+
+concurrency:
+  group: build-win64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-win64:
+    name: Build & Smoke-Test Win64 Portable
+    runs-on: windows-2022
+    timeout-minutes: 120
+
+    steps:
+      - name: Enforce LF Git line endings before checkout
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eof lf
+
+      - name: Checkout apex-browser and apex-uxp submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install MozillaBuild and YASM
+        shell: pwsh
+        run: |
+          $mbUrl = "https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
+          $mbExe = "$env:TEMP\MozillaBuildSetup.exe"
+          Invoke-WebRequest -Uri $mbUrl -OutFile $mbExe -UseBasicParsing
+          Start-Process -FilePath $mbExe -ArgumentList "/S", "/D=C:\mozilla-build" -Wait -NoNewWindow
+          if (-not (Test-Path "C:\mozilla-build\msys2\usr\bin\bash.exe")) {
+            throw "MozillaBuild installation failed: bash.exe not found."
+          }
+          choco install yasm --no-progress -y
+
+      - name: Configure Visual Studio 2022 x64 MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Stage mozconfig and verify build tools
+        shell: pwsh
+        run: |
+          Copy-Item -Path "mozconfigs\apex-win64.mozconfig" -Destination ".mozconfig" -Force
+          $env:MOZILLABUILD = "C:\mozilla-build"
+          $env:MSYSTEM = "MINGW64"
+          $env:CHERE_INVOKING = "1"
+          & "C:\mozilla-build\msys2\usr\bin\bash.exe" -lc '
+            export PATH="/c/mozilla-build/bin:/c/mozilla-build/python3:/c/mozilla-build/python3/Scripts:/c/ProgramData/chocolatey/bin:$PATH"
+            echo "Python3: $(python3 --version)"
+            echo "YASM: $(yasm --version | head -n 1)"
+            echo "CL: $(which cl)"
+            echo "Git submodule status:"
+            git submodule status
+          '
+
+      - name: Build and package Apex Browser (Win64)
+        shell: pwsh
+        run: |
+          $env:MOZILLABUILD = "C:\mozilla-build"
+          $env:MSYSTEM = "MINGW64"
+          $env:CHERE_INVOKING = "1"
+          $env:MOZ_NOSPAM = "1"
+          & "C:\mozilla-build\msys2\usr\bin\bash.exe" -lc '
+            set -e
+            export PATH="/c/mozilla-build/bin:/c/mozilla-build/python3:/c/mozilla-build/python3/Scripts:/c/ProgramData/chocolatey/bin:$PATH"
+            ./mach build
+            ./mach package
+          '
+
+      - name: Verify portable Win64 launch on Windows x64
+        shell: pwsh
+        run: |
+          $distDir = "obj-apex-win64\dist\apexbrowser"
+          if (-not (Test-Path "$distDir\apexbrowser.exe")) {
+            Get-ChildItem "obj-apex-win64\dist" -Depth 2
+            throw "Expected $distDir\apexbrowser.exe not found."
+          }
+          $verOut = & "$distDir\apexbrowser.exe" --version 2>&1
+          Write-Host "apexbrowser.exe --version => $verOut"
+
+          # Launch with temporary profile for brief startup verification
+          $tmpProf = Join-Path $env:TEMP "apex-smoke-profile"
+          New-Item -ItemType Directory -Path $tmpProf -Force | Out-Null
+          $proc = Start-Process -FilePath "$distDir\apexbrowser.exe" `
+            -ArgumentList "-no-remote", "-profile", "`"$tmpProf`"", "about:blank" `
+            -PassThru
+          Start-Sleep -Seconds 5
+          if ($proc.HasExited) {
+            throw "apexbrowser.exe exited prematurely during smoke test (exit code $($proc.ExitCode))."
+          }
+          Stop-Process -Id $proc.Id -Force
+          Write-Host "Windows x64 smoke launch verified cleanly."
+
+      - name: Package portable release artifacts and SHA256SUMS
+        shell: pwsh
+        run: |
+          $stage = "apex-browser-win64-portable"
+          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+          Copy-Item -Recurse "obj-apex-win64\dist\apexbrowser" $stage
+          Copy-Item "COPYING.MPL-2.0" "$stage\COPYING.MPL-2.0"
+          Copy-Item "UPSTREAM_PROVENANCE.md" "$stage\UPSTREAM_PROVENANCE.md"
+
+          $zipName = "apex-browser-win64-portable.zip"
+          $tgzName = "apex-browser-win64-portable.tar.gz"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
+          tar -czf $tgzName $stage
+
+          $hashes = @()
+          foreach ($f in @($zipName, $tgzName)) {
+            $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
+            $hashes += "$h  $f"
+          }
+          $hashes -join "`n" | Set-Content -Path "SHA256SUMS.txt" -Encoding ascii
+          Get-Content "SHA256SUMS.txt"
+
+      - name: Upload portable Win64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apex-browser-win64-portable
+          path: |
+            apex-browser-win64-portable.zip
+            apex-browser-win64-portable.tar.gz
+            SHA256SUMS.txt
+          retention-days: 30

@@ -1,0 +1,30 @@
+# Apex Browser (Ape X) — Minimal Win64 (x86_64 PE32+) Configuration
+# Target OS: Apex OS / Ape X (2D software GDI pipeline, playback-only AC'97, SLIRP TCP/DNS)
+# License: MPL-2.0
+
+ac_add_options --enable-application=palemoon
+ac_add_options --with-branding=palemoon/branding/apex
+ac_add_options --disable-official-branding
+
+# Win64 x86_64 MSVC target
+ac_add_options --target=x86_64-pc-mingw32
+ac_add_options --host=x86_64-pc-mingw32
+
+# Build optimization & footprint trimming
+ac_add_options --enable-optimize="-O2"
+ac_add_options --disable-debug
+ac_add_options --disable-debug-symbols
+ac_add_options --disable-tests
+
+# Strip unneeded Win32 subsystems to shrink PE64 import surface for Apex OS
+ac_add_options --disable-updater
+ac_add_options --disable-crashreporter
+ac_add_options --disable-maintenance-service
+ac_add_options --disable-parental-controls
+ac_add_options --disable-gamepad
+ac_add_options --disable-webrtc
+ac_add_options --disable-accessibility
+ac_add_options --disable-directshow
+
+# Out-of-tree object directory
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-apex-win64
