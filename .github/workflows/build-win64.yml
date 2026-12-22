@@ -85,6 +85,8 @@ jobs:
       - name: Build and package Apex Browser (Win64)
         shell: pwsh
         run: |
+          # Remove Strawberry Perl from PATH so mozbuild does not pick up its non-exe pkg-config script (WinError 193)
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and ($_ -notmatch 'Strawberry') }) -join ';'
           $env:MOZILLABUILD = "C:\mozilla-build"
           $env:MSYSTEM = "MINGW64"
           $env:CHERE_INVOKING = "1"
