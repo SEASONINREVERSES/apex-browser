@@ -8,8 +8,10 @@
 # These values where appropriate are hardcoded in application.ini
 # to "Pale Moon" and "Moonchild Productions" respectively for
 # Pale Moon
-MOZ_APP_BASENAME=Palemoon 
-MOZ_APP_VENDOR=Moonchild
+MOZ_APP_NAME=apexbrowser
+MOZ_APP_BASENAME=ApexBrowser
+MOZ_APP_REMOTINGNAME=apexbrowser
+MOZ_APP_VENDOR=ApexOS
 
 # Application Version
 # MOZ_APP_VERSION is read from ./config/version.txt
@@ -22,7 +24,7 @@ MOZ_APP_VERSION_DISPLAY=$MOZ_APP_VERSION
 # This is a unique identifier used for the application
 # Most frequently the AppID is used for targetApplication
 # in extensions and for chrome manifests
-MOZ_APP_ID={8de7fcbb-c55c-4fbe-bfc5-fc555c87dbc4}
+MOZ_APP_ID={a9e705b2-4c1f-4e8a-9b3d-2f6e1c8a5d04}
 
 # Use static Application INI File
 MOZ_APP_STATIC_INI=1
@@ -33,8 +35,8 @@ MOZ_APP_STATIC_INI=1
 # Changing MOZ_*BRANDING_DIRECTORY requires a clobber because branding
 # dependencies are broken.
 # MOZ_APP_DISPLAYNAME will be set by [branding]/configure.sh
-MOZ_BRANDING_DIRECTORY=palemoon/branding/unofficial
-MOZ_OFFICIAL_BRANDING_DIRECTORY=palemoon/branding/official
+MOZ_BRANDING_DIRECTORY=palemoon/branding/apex
+MOZ_OFFICIAL_BRANDING_DIRECTORY=palemoon/branding/apex
 
 # Enables conditional code in the platform for Pale Moon only
 MC_PALEMOON=1
@@ -58,8 +60,8 @@ MOZ_PROFILE_MIGRATOR=
 # ACCEPTED_MAR_CHANNEL_IDS should usually be the same as MAR_CHANNEL_ID
 # If more than one ID is needed, then you should use a comma seperated list.
 MOZ_UPDATER=
-MAR_CHANNEL_ID=unofficial
-ACCEPTED_MAR_CHANNEL_IDS=unofficial,unstable,beta,release
+MAR_CHANNEL_ID=apex
+ACCEPTED_MAR_CHANNEL_IDS=apex
 
 # Platform Feature: Developer Tools
 # XXX: Devtools are disabled until they can be made to work with Pale Moon
@@ -92,7 +94,7 @@ fi
 # Currently, only omni and flat are supported
 MOZ_CHROME_FILE_FORMAT=omni
 JAR_COMPRESSION=brotli
-OMNIJAR_NAME=palemoon.res
+OMNIJAR_NAME=apexbrowser.res
 
 # Include bundled fonts by default on Windows and GTK
 if test "$MOZ_WIDGET_TOOLKIT" = "windows" -o \
