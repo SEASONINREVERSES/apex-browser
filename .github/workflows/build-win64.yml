@@ -45,6 +45,13 @@ jobs:
           if (-not (Test-Path "C:\mozilla-build\msys2\usr\bin\bash.exe")) {
             throw "MozillaBuild installation failed: bash.exe not found."
           }
+          # UXP mozbuild expects MozillaBuild 3.x layout (%MOZILLABUILD%\msys\bin\sh.exe)
+          if (-not (Test-Path "C:\mozilla-build\msys")) {
+            cmd /c mklink /J C:\mozilla-build\msys C:\mozilla-build\msys2\usr
+          }
+          if (-not (Test-Path "C:\mozilla-build\msys\bin\sh.exe")) {
+            throw "MozillaBuild msys junction failed: C:\mozilla-build\msys\bin\sh.exe not found."
+          }
           choco install yasm --no-progress -y
 
       - name: Configure Visual Studio 2022 x64 MSVC environment
@@ -64,6 +71,8 @@ jobs:
             echo "Python3: $(python3 --version)"
             echo "YASM: $(yasm --version | head -n 1)"
             echo "CL: $(which cl)"
+            echo "MOZMAKE: $(which mozmake || true)"
+            echo "SH: $(ls -l /c/mozilla-build/msys/bin/sh.exe)"
             echo "Git submodule status:"
             git submodule status
           '
