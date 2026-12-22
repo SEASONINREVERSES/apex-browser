@@ -52,7 +52,8 @@ jobs:
           if (-not (Test-Path "C:\mozilla-build\msys\bin\sh.exe")) {
             throw "MozillaBuild msys junction failed: C:\mozilla-build\msys\bin\sh.exe not found."
           }
-          choco install yasm --no-progress -y
+          choco install yasm make --no-progress -y
+          Get-ChildItem C:\mozilla-build -Recurse -Filter '*make*.exe' -ErrorAction SilentlyContinue | Select-Object FullName
 
       - name: Configure Visual Studio 2022 x64 MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -66,13 +67,17 @@ jobs:
           $env:MOZILLABUILD = "C:\mozilla-build"
           $env:MSYSTEM = "MINGW64"
           $env:CHERE_INVOKING = "1"
+          $env:MSYS2_PATH_TYPE = "inherit"
           & "C:\mozilla-build\msys2\usr\bin\bash.exe" -lc '
             export PATH="/c/mozilla-build/bin:/c/mozilla-build/python3:/c/mozilla-build/python3/Scripts:/c/ProgramData/chocolatey/bin:$PATH"
             echo "Python3: $(python3 --version)"
             echo "YASM: $(yasm --version | head -n 1)"
             echo "CL: $(which cl)"
             echo "MOZMAKE: $(which mozmake || true)"
+            echo "CHOCO MAKE: $(/c/ProgramData/chocolatey/bin/make.exe --version | head -n 1 || true)"
             echo "SH: $(ls -l /c/mozilla-build/msys/bin/sh.exe)"
+            /c/ProgramData/chocolatey/bin/make.exe -f config/baseconfig.mk HOST_OS_ARCH=WINNT
+            echo "baseconfig.mk make validation: PASS"
             echo "Git submodule status:"
             git submodule status
           '
@@ -84,9 +89,16 @@ jobs:
           $env:MSYSTEM = "MINGW64"
           $env:CHERE_INVOKING = "1"
           $env:MOZ_NOSPAM = "1"
+          $env:MSYS2_PATH_TYPE = "inherit"
           & "C:\mozilla-build\msys2\usr\bin\bash.exe" -lc '
             set -e
             export PATH="/c/mozilla-build/bin:/c/mozilla-build/python3:/c/mozilla-build/python3/Scripts:/c/ProgramData/chocolatey/bin:$PATH"
+            if command -v mozmake >/dev/null 2>&1; then
+              export MAKE="$(command -v mozmake)"
+            else
+              export MAKE="C:/ProgramData/chocolatey/bin/make.exe"
+            fi
+            echo "Using MAKE=$MAKE"
             ./mach build
             ./mach package
           '
