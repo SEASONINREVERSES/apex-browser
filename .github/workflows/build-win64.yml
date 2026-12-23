@@ -52,6 +52,19 @@ jobs:
           if (-not (Test-Path "C:\mozilla-build\msys\bin\sh.exe")) {
             throw "MozillaBuild msys junction failed: C:\mozilla-build\msys\bin\sh.exe not found."
           }
+          # Rebase MSYS2 DLLs after silent install to prevent Windows ASLR fork() base-address collisions
+          # (e.g. msys-iconv-2.dll parent != child during xargs in libxul.mk CHECK_BINARY).
+          if (Test-Path "C:\mozilla-build\msys2\autorebase.bat") {
+            Write-Host "Running MozillaBuild MSYS2 autorebase.bat..."
+            cmd /c C:\mozilla-build\msys2\autorebase.bat
+          } elseif (Test-Path "C:\mozilla-build\msys2\usr\bin\rebaseall") {
+            Write-Host "Running MSYS2 rebaseall via dash..."
+            & "C:\mozilla-build\msys2\usr\bin\dash.exe" -c "/usr/bin/rebaseall"
+          }
+          if (Test-Path "C:\mozilla-build\msys2\usr\bin\peflags.exe") {
+            Write-Host "Clearing DYNAMICBASE on MSYS2 DLLs via peflags..."
+            & "C:\mozilla-build\msys2\usr\bin\dash.exe" -c "/usr/bin/peflags -d0 /usr/bin/msys-*.dll || true"
+          }
           choco install yasm make --no-progress -y
           Get-ChildItem C:\mozilla-build -Recurse -Filter '*make*.exe' -ErrorAction SilentlyContinue | Select-Object FullName
 
@@ -105,7 +118,10 @@ jobs:
               export MAKE="C:/ProgramData/chocolatey/bin/make.exe"
             fi
             echo "Using MAKE=$MAKE"
-            ./mach build
+            ./mach build || {
+              echo "WARNING: Initial ./mach build exited non-zero; retrying incremental build once to recover from any transient MSYS2 fork glitch..."
+              ./mach build
+            }
             ./mach package
           '
 
