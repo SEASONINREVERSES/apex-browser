@@ -64,6 +64,10 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item -Path "mozconfigs\apex-win64.mozconfig" -Destination ".mozconfig" -Force
+          # Force uppercase Windows drive letter in MOZ_OBJDIR so config.topobjdir matches
+          # NSPR_INCLUDE_DIR (pwd -W) in UXP gyp_reader.py's case-sensitive startswith() check.
+          $objDir = ((Get-Location).Path -replace '\\', '/') + "/obj-apex-win64"
+          Add-Content -Path ".mozconfig" -Value "`nmk_add_options MOZ_OBJDIR=$objDir"
           $env:MOZILLABUILD = "C:\mozilla-build"
           $env:MSYSTEM = "MINGW64"
           $env:CHERE_INVOKING = "1"
