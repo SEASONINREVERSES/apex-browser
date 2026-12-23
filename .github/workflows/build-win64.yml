@@ -1,15 +1,15 @@
-name: Build Win64 (Apex Browser)
+name: Build Win64 (Paragon Browser)
 
 on:
   push:
     branches:
-      - apex-main
+      - paragon-main
     paths-ignore:
       - 'docs/**'
       - '*.md'
   pull_request:
     branches:
-      - apex-main
+      - paragon-main
   workflow_dispatch:
 
 concurrency:
@@ -29,7 +29,7 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.eof lf
 
-      - name: Checkout apex-browser and apex-uxp submodule
+      - name: Checkout paragon-browser and paragon-uxp submodule
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -76,10 +76,10 @@ jobs:
       - name: Stage mozconfig and verify build tools
         shell: pwsh
         run: |
-          Copy-Item -Path "mozconfigs\apex-win64.mozconfig" -Destination ".mozconfig" -Force
+          Copy-Item -Path "mozconfigs\paragon-win64.mozconfig" -Destination ".mozconfig" -Force
           # Force uppercase Windows drive letter in MOZ_OBJDIR so config.topobjdir matches
           # NSPR_INCLUDE_DIR (pwd -W) in UXP gyp_reader.py's case-sensitive startswith() check.
-          $objDir = ((Get-Location).Path -replace '\\', '/') + "/obj-apex-win64"
+          $objDir = ((Get-Location).Path -replace '\\', '/') + "/obj-paragon-win64"
           Add-Content -Path ".mozconfig" -Value "`nmk_add_options MOZ_OBJDIR=$objDir"
           $env:MOZILLABUILD = "C:\mozilla-build"
           $env:MSYSTEM = "MINGW64"
@@ -99,7 +99,7 @@ jobs:
             git submodule status
           '
 
-      - name: Build and package Apex Browser (Win64)
+      - name: Build and package Paragon Browser (Win64)
         shell: pwsh
         run: |
           # Remove Strawberry Perl from PATH so mozbuild does not pick up its non-exe pkg-config script (WinError 193)
@@ -128,23 +128,23 @@ jobs:
       - name: Verify portable Win64 launch on Windows x64
         shell: pwsh
         run: |
-          $distDir = "obj-apex-win64\dist\apexbrowser"
-          if (-not (Test-Path "$distDir\apexbrowser.exe")) {
-            Get-ChildItem "obj-apex-win64\dist" -Depth 2
-            throw "Expected $distDir\apexbrowser.exe not found."
+          $distDir = "obj-paragon-win64\dist\paragonbrowser"
+          if (-not (Test-Path "$distDir\paragonbrowser.exe")) {
+            Get-ChildItem "obj-paragon-win64\dist" -Depth 2
+            throw "Expected $distDir\paragonbrowser.exe not found."
           }
-          $verOut = & "$distDir\apexbrowser.exe" --version 2>&1
-          Write-Host "apexbrowser.exe --version => $verOut"
+          $verOut = & "$distDir\paragonbrowser.exe" --version 2>&1
+          Write-Host "paragonbrowser.exe --version => $verOut"
 
           # Launch with temporary profile for brief startup verification
-          $tmpProf = Join-Path $env:TEMP "apex-smoke-profile"
+          $tmpProf = Join-Path $env:TEMP "paragon-smoke-profile"
           New-Item -ItemType Directory -Path $tmpProf -Force | Out-Null
-          $proc = Start-Process -FilePath "$distDir\apexbrowser.exe" `
+          $proc = Start-Process -FilePath "$distDir\paragonbrowser.exe" `
             -ArgumentList "-no-remote", "-profile", "`"$tmpProf`"", "about:blank" `
             -PassThru
           Start-Sleep -Seconds 5
           if ($proc.HasExited) {
-            throw "apexbrowser.exe exited prematurely during smoke test (exit code $($proc.ExitCode))."
+            throw "paragonbrowser.exe exited prematurely during smoke test (exit code $($proc.ExitCode))."
           }
           Stop-Process -Id $proc.Id -Force
           Write-Host "Windows x64 smoke launch verified cleanly."
@@ -152,14 +152,14 @@ jobs:
       - name: Package portable release artifacts and SHA256SUMS
         shell: pwsh
         run: |
-          $stage = "apex-browser-win64-portable"
+          $stage = "paragon-browser-win64-portable"
           Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
-          Copy-Item -Recurse "obj-apex-win64\dist\apexbrowser" $stage
+          Copy-Item -Recurse "obj-paragon-win64\dist\paragonbrowser" $stage
           Copy-Item "COPYING.MPL-2.0" "$stage\COPYING.MPL-2.0"
           Copy-Item "UPSTREAM_PROVENANCE.md" "$stage\UPSTREAM_PROVENANCE.md"
 
-          $zipName = "apex-browser-win64-portable.zip"
-          $tgzName = "apex-browser-win64-portable.tar.gz"
+          $zipName = "paragon-browser-win64-portable.zip"
+          $tgzName = "paragon-browser-win64-portable.tar.gz"
           Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
           tar -czf $tgzName $stage
 
@@ -174,9 +174,9 @@ jobs:
       - name: Upload portable Win64 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apex-browser-win64-portable
+          name: paragon-browser-win64-portable
           path: |
-            apex-browser-win64-portable.zip
-            apex-browser-win64-portable.tar.gz
+            paragon-browser-win64-portable.zip
+            paragon-browser-win64-portable.tar.gz
             SHA256SUMS.txt
           retention-days: 30

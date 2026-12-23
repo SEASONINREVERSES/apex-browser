@@ -1,16 +1,19 @@
-# Pale Moon web browser
+<p align="center">
+  <img src="docs/assets/paragon-browser-icon.png" alt="Paragon Browser Logo" width="160" />
+</p>
 
-This is the source code for the Pale Moon web browser, an independent browser derived from Firefox/Mozilla community code. The source tree is
-laid out in a "comm-central" style configuration where only the code specific to Pale Moon is kept in this repository.
+<h1 align="center">Paragon Browser</h1>
 
-The shared Unified XUL Platform source code is referenced here as a git submodule contained in the `platform/` directory and is required to build the application.
+<p align="center">
+  Unbranded MPL-2.0 fork of the Unified XUL Platform (UXP / Goanna) paired with the comm-central browser frontend, built for <a href="https://github.com/SEASONINREVERSES/paragon-os">Paragon OS</a> (AMD64 / Win64 PE32+).
+</p>
 
-## Getting the platform sub-module
-`git submodule init && git submodule update`
+## Repositories
+- **Frontend:** [`SEASONINREVERSES/paragon-browser`](https://github.com/SEASONINREVERSES/paragon-browser) (branch `paragon-main`)
+- **Platform Submodule (`platform/`):** [`SEASONINREVERSES/paragon-uxp`](https://github.com/SEASONINREVERSES/paragon-uxp) (branch `paragon-main`)
+- **Target OS:** [`SEASONINREVERSES/paragon-os`](https://github.com/SEASONINREVERSES/paragon-os)
 
-## Resources
-
- * [Build Pale Moon for Windows](https://developer.palemoon.org/build/windows/)
- * [Build Pale Moon for Linux](https://developer.palemoon.org/build/linux/)
- * [Pale Moon home page](http://www.palemoon.org/)
- * [Code of Conduct, Contributing, and UXP Coding style](https://repo.palemoon.org/MoonchildProductions/UXP/src/branch/master/docs)
+## Documentation & Provenance
+- [Project Roadmap](docs/ROADMAP.md)
+- [Upstream Provenance](UPSTREAM_PROVENANCE.md)
+- [License (MPL-2.0)](COPYING.MPL-2.0)

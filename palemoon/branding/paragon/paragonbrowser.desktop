@@ -1,0 +1,25 @@
+[Desktop Entry]
+Name=Paragon Browser
+GenericName=Web Browser
+Comment=Web browser for Paragon OS (Ape X)
+Exec=paragonbrowser %u
+Terminal=false
+Type=Application
+Icon=paragonbrowser
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;application/vnd.mozilla.xul+xml;text/mml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=false
+Actions=NewTab;NewWindow;NewPrivateWindow;
+StartupWMClass="apex browser"
+
+[Desktop Action NewTab]
+Name=Open new tab
+Exec=paragonbrowser -new-tab
+
+[Desktop Action NewWindow]
+Name=Open new window
+Exec=paragonbrowser -new-window
+
+[Desktop Action NewPrivateWindow]
+Name=New private window
+Exec=paragonbrowser -private-window

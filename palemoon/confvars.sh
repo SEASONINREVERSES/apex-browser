@@ -8,10 +8,10 @@
 # These values where appropriate are hardcoded in application.ini
 # to "Pale Moon" and "Moonchild Productions" respectively for
 # Pale Moon
-MOZ_APP_NAME=apexbrowser
-MOZ_APP_BASENAME=ApexBrowser
-MOZ_APP_REMOTINGNAME=apexbrowser
-MOZ_APP_VENDOR=ApexOS
+MOZ_APP_NAME=paragonbrowser
+MOZ_APP_BASENAME=ParagonBrowser
+MOZ_APP_REMOTINGNAME=paragonbrowser
+MOZ_APP_VENDOR=ParagonOS
 
 # Application Version
 # MOZ_APP_VERSION is read from ./config/version.txt
@@ -35,8 +35,8 @@ MOZ_APP_STATIC_INI=1
 # Changing MOZ_*BRANDING_DIRECTORY requires a clobber because branding
 # dependencies are broken.
 # MOZ_APP_DISPLAYNAME will be set by [branding]/configure.sh
-MOZ_BRANDING_DIRECTORY=palemoon/branding/apex
-MOZ_OFFICIAL_BRANDING_DIRECTORY=palemoon/branding/apex
+MOZ_BRANDING_DIRECTORY=palemoon/branding/paragon
+MOZ_OFFICIAL_BRANDING_DIRECTORY=palemoon/branding/paragon
 
 # Enables conditional code in the platform for Pale Moon only
 MC_PALEMOON=1
@@ -94,7 +94,7 @@ fi
 # Currently, only omni and flat are supported
 MOZ_CHROME_FILE_FORMAT=omni
 JAR_COMPRESSION=brotli
-OMNIJAR_NAME=apexbrowser.res
+OMNIJAR_NAME=paragonbrowser.res
 
 # Include bundled fonts by default on Windows and GTK
 if test "$MOZ_WIDGET_TOOLKIT" = "windows" -o \
