@@ -125,10 +125,16 @@ jobs:
             ./mach package
           '
 
-      - name: Verify portable Win64 launch on Windows x64
+      - name: Strip Bucket A unused binaries (32-bit uninstall + ANGLE/D3D9) and verify portable Win64 launch
         shell: pwsh
         run: |
           $distDir = "obj-paragon-win64\dist\paragonbrowser"
+          # Bucket A portable trim: remove 32-bit NSIS PE32 uninstaller and unused ANGLE/D3D9 DLLs
+          # (zero static imports from xul.dll/paragonbrowser.exe; webgl/d2d/hw-accel disabled in paragon-branding.js).
+          Remove-Item -Recurse -Force "$distDir\uninstall" -ErrorAction SilentlyContinue
+          foreach ($drop in @("d3dcompiler_47.dll", "libEGL.dll", "libGLESv2.dll")) {
+            Remove-Item -Force "$distDir\$drop" -ErrorAction SilentlyContinue
+          }
           foreach ($req in @("paragonbrowser.exe", "xul.dll", "mozjs.dll", "mozglue.dll", "nss3.dll", "application.ini")) {
             if (-not (Test-Path "$distDir\$req")) {
               Get-ChildItem "obj-paragon-win64\dist" -Depth 2

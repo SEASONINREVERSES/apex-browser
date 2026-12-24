@@ -25,6 +25,9 @@ ac_add_options --disable-gamepad
 ac_add_options --disable-webrtc
 ac_add_options --disable-accessibility
 ac_add_options --disable-directshow
+ac_add_options --disable-wmf
+ac_add_options --disable-webspeech
+ac_add_options --disable-npapi
 
 # Out-of-tree object directory
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-paragon-win64
