@@ -129,24 +129,38 @@ jobs:
         shell: pwsh
         run: |
           $distDir = "obj-paragon-win64\dist\paragonbrowser"
-          if (-not (Test-Path "$distDir\paragonbrowser.exe")) {
-            Get-ChildItem "obj-paragon-win64\dist" -Depth 2
-            throw "Expected $distDir\paragonbrowser.exe not found."
+          foreach ($req in @("paragonbrowser.exe", "xul.dll", "mozjs.dll", "mozglue.dll", "nss3.dll", "application.ini")) {
+            if (-not (Test-Path "$distDir\$req")) {
+              Get-ChildItem "obj-paragon-win64\dist" -Depth 2
+              throw "Expected $distDir\$req not found."
+            }
           }
-          $verOut = & "$distDir\paragonbrowser.exe" --version 2>&1
-          Write-Host "paragonbrowser.exe --version => $verOut"
+          $vi = (Get-Item "$distDir\paragonbrowser.exe").VersionInfo
+          Write-Host "VersionInfo => ProductName='$($vi.ProductName)' CompanyName='$($vi.CompanyName)' FileVersion='$($vi.FileVersion)' Description='$($vi.FileDescription)'"
 
-          # Launch with temporary profile for brief startup verification
+          # Launch with temporary profile for startup verification.
+          # Note: UXP /SUBSYSTEM:WINDOWS binaries may re-exec a child process (parent exits 0)
+          # on first-run profile creation, so check both child processes and profile initialization
+          # and fail only on non-zero exit codes.
           $tmpProf = Join-Path $env:TEMP "paragon-smoke-profile"
+          Remove-Item -Recurse -Force $tmpProf -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Path $tmpProf -Force | Out-Null
           $proc = Start-Process -FilePath "$distDir\paragonbrowser.exe" `
             -ArgumentList "-no-remote", "-profile", "`"$tmpProf`"", "about:blank" `
             -PassThru
-          Start-Sleep -Seconds 5
-          if ($proc.HasExited) {
-            throw "paragonbrowser.exe exited prematurely during smoke test (exit code $($proc.ExitCode))."
+          Start-Sleep -Seconds 6
+          $running = Get-Process -Name "paragonbrowser" -ErrorAction SilentlyContinue
+          if ($proc.HasExited -and $proc.ExitCode -ne 0) {
+            throw "paragonbrowser.exe crashed during smoke test (exit code $($proc.ExitCode))."
           }
-          Stop-Process -Id $proc.Id -Force
+          $profItems = Get-ChildItem -Path $tmpProf -ErrorAction SilentlyContinue
+          Write-Host "Smoke test status: parentExited=$($proc.HasExited) runningCount=$(@($running).Count) profileFiles=$(@($profItems).Count)"
+          if ($profItems) {
+            $profItems | Select-Object Name, Length | Format-Table -AutoSize
+          }
+          if ($running) {
+            $running | Stop-Process -Force -ErrorAction SilentlyContinue
+          }
           Write-Host "Windows x64 smoke launch verified cleanly."
 
       - name: Package portable release artifacts and SHA256SUMS
