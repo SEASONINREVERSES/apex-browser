@@ -52,3 +52,6 @@ pref("nglayout.initialpaint.delay", 300);
 pref("image.mem.max_ms_before_yield", 50);
 pref("image.mem.decode_bytes_at_a_time", 65536);
 pref("devtools.selfxss.count", 5);
+
+// Disable Windows Media Foundation at runtime for Paragon OS (WMF DLLs not present)
+pref("media.wmf.enabled", false);
